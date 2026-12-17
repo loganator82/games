@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Arcade</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #fff;
+    background: linear-gradient(#1b1d55, #4a2f7d 55%, #8d67ad) fixed;
+    padding: 56px 20px;
+  }
+  header { text-align: center; margin-bottom: 44px; }
+  h1 { font-size: clamp(38px, 8vw, 68px); letter-spacing: 1px; text-shadow: 0 5px 0 #0006; }
+  h1 span { color: #ffdc46; }
+  header p { margin-top: 10px; color: #d9cdef; font-size: 18px; }
+  .grid {
+    display: grid; gap: 26px; max-width: 1100px; margin: 0 auto;
+    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 340px));
+    justify-content: center;
+  }
+  .card {
+    display: flex; flex-direction: column; overflow: hidden;
+    background: #16123acc; border: 2px solid #ffffff24; border-radius: 20px;
+    color: inherit; text-decoration: none;
+    transition: transform .18s, border-color .18s, box-shadow .18s;
+  }
+  .card:not(.empty):hover, a.card:focus-visible {
+    transform: translateY(-6px); border-color: #ffdc46;
+    box-shadow: 0 14px 34px #0007; outline: none;
+  }
+  .card img { width: 100%; aspect-ratio: 12 / 7; object-fit: cover; display: block; }
+  .body { padding: 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .body h2 { font-size: 25px; }
+  .body p { color: #cfc3e8; line-height: 1.45; flex: 1; }
+  .tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tags i {
+    font-style: normal; font-size: 13px; padding: 5px 10px;
+    border-radius: 99px; background: #ffffff14; color: #e4daf7;
+  }
+  .play {
+    text-align: center; font-weight: bold; padding: 12px; border-radius: 12px;
+    background: #ffdc46; color: #1b1450;
+  }
+  .play.soon { background: #ffffff14; color: #b9abd8; }
+  .empty {
+    border-style: dashed; background: #16123a55; min-height: 260px;
+    align-items: center; justify-content: center; gap: 8px; color: #c3b3e3;
+  }
+  .empty b { font-size: 64px; line-height: 1; }
+  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+</style>
+</head>
+<body>
+  <header>
+    <h1>The <span>Arcade</span></h1>
+    <p>Games I made. Pick one.</p>
+  </header>
+  <main class="grid" id="grid"></main>
+
+  <script src="games.js"></script>
+  <script>
+    function el(tag, cls, text, parent) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text) e.textContent = text;
+      if (parent) parent.appendChild(e);
+      return e;
+    }
+    const grid = document.getElementById("grid");
+    for (const g of GAMES) {
+      const card = el(g.link ? "a" : "div", "card", "", grid);
+      if (g.link) card.href = g.link;
+      const img = el("img", "", "", card);
+      img.src = g.image;
+      img.alt = g.title + " screenshot";
+      const body = el("div", "body", "", card);
+      el("h2", "", g.title, body);
+      el("p", "", g.description, body);
+      const tags = el("div", "tags", "", body);
+      for (const t of g.tags) el("i", "", t, tags);
+      el("div", g.link ? "play" : "play soon", g.link ? "Play" : "Coming soon", body);
+    }
+    const more = el("div", "card empty", "", grid);
+    el("b", "", "+", more);
+    el("div", "", "More games coming", more);
+  </script>
+</body>
+</html>
