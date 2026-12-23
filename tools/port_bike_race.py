@@ -92,7 +92,7 @@ f.write_text(s, encoding="utf-8")
 import asyncio
 import pygame
 import pymunk
-pygame.mixer.pre_init(44100, -16, 2, 1024, allowedchanges=0)   # open the mixer once; reopening it crashes in browsers
+pygame.mixer.pre_init(44100, -16, 2, 4096, allowedchanges=0)   # open the mixer once (reopening crashes browsers); big buffer: sound shares the game's thread
 import bike_race
 
 async def main():
@@ -119,26 +119,33 @@ SONG_SECONDS = {seconds!r}
 
 class _WebMusic:
     """Stands in for pygame.mixer.music in a browser, where streamed music comes out silent.
-    The song is decoded once and played as a Sound on the reserved music channel."""
+    Songs are decoded once (up front, behind the loading screen) and played as Sounds on the reserved music channel."""
 
     def __init__(self):
-        self.path = self.raw = self.snd = self.ch = None
+        self.cache = {{}}
+        self.path = self.snd = self.ch = None
         self.t0 = 0.0
+
+    def preload(self, paths):
+        for p in paths:
+            if p not in self.cache:
+                self.cache[p] = pygame.mixer.Sound(p)
 
     def load(self, path):
         if path != self.path:
             self.stop()
-            self.raw = pygame.mixer.Sound(path).get_raw()
+            if path not in self.cache:
+                self.cache[path] = pygame.mixer.Sound(path)
             self.path = path
 
     def set_volume(self, v):
         pass                                        # browsers ignore volume; the level is baked into the files
 
     def play(self, loops=0, start=0.0, fade_ms=0):
+        full = self.cache[self.path]
         freq, fmt, channels = pygame.mixer.get_init()
-        frame = abs(fmt) // 8 * channels
-        offset = max(0, int(start * freq)) * frame
-        self.snd = pygame.mixer.Sound(buffer=self.raw[offset:])
+        offset = max(0, int(start * freq)) * (abs(fmt) // 8 * channels)
+        self.snd = full if offset == 0 else pygame.mixer.Sound(buffer=full.get_raw()[offset:])
         self.ch = pygame.mixer.Channel(MUSIC_CHANNEL)
         self.ch.play(self.snd, fade_ms=fade_ms)
         self.t0 = time.time()
@@ -166,6 +173,10 @@ def _length(path):
     # web: don't decode a whole song into memory just to learn how long it is
     return SONG_SECONDS.get(path.name, 150.0) if WEB else pygame.mixer.Sound(str(path)).get_length()
 ''')
+sub("        self.music = None if self.song else self._get_track(self.track)\n",
+    "        if self.song and WEB:       # decode every song now, behind the loading screen, so switching songs later doesn't freeze the game\n"
+    "            _MUSIC.preload([str(q) for q in SONGS if q.exists()])\n"
+    "        self.music = None if self.song else self._get_track(self.track)\n")
 sub("pygame.mixer.Sound(str(SONG)).get_length()", "_length(SONG)")
 sub("pygame.mixer.Sound(str(SONGS[i])).get_length()", "_length(SONGS[i])")
 sub("""            if pygame.mixer.get_init():
