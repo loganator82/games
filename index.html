@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pixle Pit Games</title>
 <meta name="description" content="Games I made. Play them right in your browser.">
-<meta name="theme-color" content="#0e0a28">
+<meta name="theme-color" content="#07171e">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Pixle Pit Games">
 <meta property="og:description" content="Games I made. Play them right in your browser.">
@@ -22,11 +22,17 @@
 <body>
   <div class="sky" aria-hidden="true">
     <div class="stars"></div><div class="moon"></div>
-    <div class="hills far" id="hillsFar"></div><div class="hills near" id="hillsNear"></div>
+    <svg class="swirl a" viewBox="-100 -100 200 200"></svg><svg class="swirl b" viewBox="-100 -100 200 200"></svg><svg class="swirl c" viewBox="-100 -100 200 200"></svg>
+    <div class="hills far" id="hillsFar"></div>
+    <div class="mist m1"></div>
+    <svg class="temple" id="temple" viewBox="0 0 120 150"></svg>
+    <div class="hills near" id="hillsNear"></div>
+    <div class="mist m2"></div>
+    <div id="lanterns"></div>
   </div>
 
   <header class="hero">
-    <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="stripes" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <h1><span>Pixle Pit</span><small>Games</small></h1>
     <p>Games I made. Play them right here in your browser.</p>
   </header>
@@ -51,8 +57,34 @@
       el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
       el.style.backgroundSize = "1200px 100%";
     }
-    hills(document.getElementById("hillsFar"), 110, 40, 10, "#3b2a78");
-    hills(document.getElementById("hillsNear"), 130, 28, 12, "#1e1450");
+    hills(document.getElementById("hillsFar"), 110, 40, 10, "#1f5559");
+    hills(document.getElementById("hillsNear"), 130, 28, 12, "#07171e");
+
+    // Wind swirls: plain spirals, drawn in code.
+    for (const s of document.querySelectorAll(".swirl")) {
+      let d = "";
+      for (let t = 0.2; t < 6 * Math.PI; t += 0.15) d += (d ? "L" : "M") + (Math.cos(t) * t * 5).toFixed(1) + " " + (Math.sin(t) * t * 5).toFixed(1) + " ";
+      s.innerHTML = `<path d="${d}"/>`;
+    }
+
+    // A tiered pagoda silhouette: stacked roofs with upturned eaves.
+    {
+      const roof = (y, w) => `<path d="M${60 - w} ${y + 8} Q${60 - w + 8} ${y + 1} ${60 - w * 0.4} ${y - 6} L60 ${y - 17} L${60 + w * 0.4} ${y - 6} Q${60 + w - 8} ${y + 1} ${60 + w} ${y + 8} Q60 ${y + 3} ${60 - w} ${y + 8}Z"/>`;
+      document.getElementById("temple").innerHTML =
+        `<rect x="58" y="0" width="4" height="22"/>` + roof(40, 30) + roof(72, 42) + roof(104, 54) +
+        `<rect x="48" y="46" width="24" height="12"/><rect x="43" y="78" width="34" height="12"/><rect x="36" y="110" width="48" height="40"/>`;
+    }
+
+    // Floating lanterns, rising slowly.
+    {
+      const box = document.getElementById("lanterns");
+      for (let i = 0; i < 12; i++) {
+        const l = document.createElement("i"); l.className = "lantern";
+        const dur = 26 + Math.random() * 24;
+        l.style.cssText = `left:${(4 + Math.random() * 92).toFixed(1)}%;animation-duration:${dur.toFixed(1)}s,${(4 + Math.random() * 3).toFixed(1)}s;animation-delay:-${(Math.random() * dur).toFixed(1)}s,0s;transform:scale(${(0.7 + Math.random() * 0.7).toFixed(2)});opacity:${(0.5 + Math.random() * 0.4).toFixed(2)}`;
+        box.appendChild(l);
+      }
+    }
 
     function el(tag, cls, text, parent) {
       const e = document.createElement(tag);

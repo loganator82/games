@@ -10,7 +10,7 @@ s = page.read_text(encoding="utf-8")
 if "arcade-play.js" in s:
     sys.exit("already decorated")
 assert s.count("</head>") == 1, "unexpected page layout"
-s = s.replace('platform.document.body.style.background = "#7f7f7f"', 'platform.document.body.style.background = "#0e0a28"')
+s = s.replace('platform.document.body.style.background = "#7f7f7f"', 'platform.document.body.style.background = "#07171e"')
 inject = ('<link rel="stylesheet" href="../arcade-play.css">'
           '<script src="../games.js"></script>'
           f'<script src="../arcade-play.js" data-game="{slug}" defer></script>')
