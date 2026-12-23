@@ -31,11 +31,45 @@ body {
 }
 .stars::after { content: ""; background-size: 70% 70%; background-position: 40px 30px; opacity: .5; animation: twinkle 5s ease-in-out infinite alternate; }
 @keyframes twinkle { from { opacity: .15; } to { opacity: .6; } }
-.moon {
-  position: absolute; right: 10%; top: 8%; width: min(20vw, 170px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 42% 40%, #fffaf0, #ffe2b4 72%);
-  box-shadow: 0 0 0 14px #ffe2b414, 0 0 0 34px #ffe2b40d, 0 0 90px 24px #ffd9a055; opacity: .92;
+.stars { inset: -35%; transform-origin: 68% 28%; animation: turn 1500s linear infinite; }   /* the sky slowly turns */
+@keyframes turn { to { transform: rotate(360deg); } }
+
+/* a slow eclipse: a dark disc crosses the sun, the corona flares at totality, the sky dims */
+.orrery { --cycle: 80s; position: absolute; right: 10%; top: 8%; width: min(20vw, 170px); aspect-ratio: 1; }
+.sun { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 42% 40%, #fffaf0, #ffe2b4 72%); box-shadow: 0 0 0 14px #ffe2b414, 0 0 90px 24px #ffd9a055; }
+.corona {
+  position: absolute; inset: -60%; border-radius: 50%; opacity: 0; filter: blur(2px);
+  background: radial-gradient(circle closest-side, transparent 43%, #fff3d0 46%, #ffb36bcc 51%, #ff6a3d55 62%, #ff6a3d14 78%, transparent 92%);
+  animation: corona var(--cycle) ease-in-out infinite;
 }
+.newmoon {
+  position: absolute; inset: -1%; border-radius: 50%;
+  background: radial-gradient(circle at 36% 34%, #123741, #040d12 72%); box-shadow: 0 0 0 1px #ffffff0d;
+  animation: cross var(--cycle) ease-in-out infinite;
+}
+@keyframes cross {
+  0%, 12% { transform: translate(-170%, 20%); }
+  40%, 52% { transform: translate(0, 0); }
+  80%, 100% { transform: translate(170%, -20%); }
+}
+@keyframes corona { 0%, 36% { opacity: 0; } 42%, 50% { opacity: 1; } 57%, 100% { opacity: 0; } }
+.dim { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 85% 18%, #2a060100 0%, #240804cc 70%); animation: dim 80s ease-in-out infinite; }
+@keyframes dim { 0%, 34% { opacity: 0; } 42%, 50% { opacity: 1; } 58%, 100% { opacity: 0; } }
+
+/* a comet now and then, and a star chart */
+.comet { position: absolute; left: 0; top: 0; animation: streak 52s linear infinite; opacity: 0; }
+.comet .head { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px 3px #ffd9a8, 0 0 34px 10px #ff6a3d77; }
+.comet .tail { position: absolute; right: 2px; top: -2px; width: 34vw; height: 4px; border-radius: 4px; filter: blur(1.5px); background: linear-gradient(to left, #ffc88acc, #ff6a3d66 35%, transparent); }
+@keyframes streak {
+  0%, 22% { transform: translate(-12vw, 6vh) rotate(23deg); opacity: 0; }
+  23% { opacity: 1; }
+  34% { transform: translate(112vw, 52vh) rotate(23deg); opacity: 1; }
+  35%, 100% { transform: translate(112vw, 52vh) rotate(23deg); opacity: 0; }
+}
+.chart { position: absolute; left: 6%; top: 13%; width: min(30vw, 260px); fill: #fff; stroke: var(--air); stroke-width: 1; opacity: .3; }
+.chart line { stroke-opacity: .55; }
+.chart circle { stroke: none; animation: twinkle 4s ease-in-out infinite alternate; }
+.chart circle:nth-of-type(2n) { animation-delay: -1.5s; } .chart circle:nth-of-type(3n) { animation-delay: -3s; }
 .swirl { position: absolute; fill: none; stroke: var(--air); stroke-width: 2; stroke-linecap: round; opacity: .16; animation: spin 90s linear infinite; }
 .swirl.a { width: 360px; left: -90px; top: 22%; }
 .swirl.b { width: 260px; right: 6%; top: 48%; animation-duration: 130s; animation-direction: reverse; opacity: .12; }
@@ -99,9 +133,19 @@ a.card:hover .cta { filter: brightness(1.1); }
 .note { display: none; width: calc(100% - 40px); max-width: 640px; margin: 28px auto 0; padding: 12px 18px; border-radius: 14px; background: #ffd66b22; border: 1px solid #ffd66b55; text-align: center; color: #ffe9a8; line-height: 1.4; }
 @media (pointer: coarse) { .note { display: block; } }
 footer { text-align: center; color: #f6e6d4; font-size: 14px; padding: 60px 20px 150px; text-shadow: 0 1px 6px #0009; }
+footer p { margin-top: 8px; line-height: 1.5; }
+.phases { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
+.phases svg { width: 26px; height: 26px; opacity: .55; }
+.phases svg.now { opacity: 1; transform: scale(1.35); filter: drop-shadow(0 0 7px #ffe2b4aa); }
+.phases .dark { fill: #12303a; stroke: #ffffff30; stroke-width: 1; }
+.phases .lit { fill: #ffe9c4; }
+footer .sky-note { color: #ffe9c4; }
+footer .tiny { font-size: 12px; opacity: .75; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hills, .stars::after, .swirl, .mist { animation: none; }
+  .hills, .stars, .stars::after, .swirl, .mist, .corona, .dim, .chart circle { animation: none; }
+  .comet { display: none; }
+  .newmoon { animation: none; transform: translate(62%, -14%); }   /* a still, partial eclipse */
   .lantern { display: none; }
   .card, .shot .live { transition: none; }
   a.card:hover, a.card:focus-visible { transform: none; }
