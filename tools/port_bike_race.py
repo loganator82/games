@@ -64,6 +64,29 @@ body = body.replace("    def loop(self):", "    async def loop(self):", 1)
 assert body.count("pygame.display.flip()") == 3, "desktop loop changed (flip count)"
 body = body.replace("pygame.display.flip()", "pygame.display.flip(); await _web_frame(self)")
 s = s[:a] + body + s[b:]
+
+# browser speed: the game only counts 0.035 s per frame, so under ~29 fps (2 player in a browser) it runs in slow
+# motion. Let it keep real time down to 10 fps.
+assert s.count("self.acc += min(dt, 0.035)") == 2, "desktop frame-time limit changed, update this script"
+s = s.replace("self.acc += min(dt, 0.035)", "self.acc += min(dt, 0.1)")
+# split screen asks for two sky sizes every frame, which made the one-slot cache re-stretch the sky twice a frame
+old_sky = """    elif _sky_scaled[0] == (index, size):
+        target.blit(_sky_scaled[1], (0, 0))
+    else:
+        pygame.transform.scale(base, size, target)
+        _sky_scaled[0], _sky_scaled[1] = (index, size), target.copy()
+"""
+assert s.count(old_sky) == 1, "desktop paint_sky changed, update this script"
+s = s.replace(old_sky, """    else:       # keep a few stretched copies, in steps of 64 px so a slowly changing zoom reuses them
+        key = (index, (size[0] + 63) // 64 * 64, (size[1] + 63) // 64 * 64)
+        img = _sky_copies.get(key)
+        if img is None:
+            if len(_sky_copies) >= 6:
+                _sky_copies.pop(next(iter(_sky_copies)))
+            img = _sky_copies[key] = pygame.transform.scale(base, key[1:])
+        target.blit(img, (0, 0))
+""")
+s = s.replace("def paint_sky(", "_sky_copies = {}\n\n\ndef paint_sky(", 1)
 hook = '''
 # ---- browser build ----
 import asyncio
