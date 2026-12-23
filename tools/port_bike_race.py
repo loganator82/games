@@ -3,14 +3,17 @@
     python tools/port_bike_race.py "<desktop bike-race folder>" <workdir>
     python -m pygbag --build --ume_block 1 --title "Bike Race" <workdir>
     copy <workdir>/build/web/<workdir name>.tar.gz and index.html into bike-race/ (delete the old .tar.gz)
+    copy <workdir>_songs/*.ogg into bike-race/
     python tools/decorate_pygbag.py bike-race/index.html bike-race
 
 Needs: pygbag, and ffmpeg with libvorbis (pip install imageio-ffmpeg gives one; or pass --ffmpeg PATH).
 What it changes (the desktop files are only read):
   - the game loop becomes async, and skips the crash-log / faulthandler bits (they don't exist in browsers)
   - saves go to localStorage instead of a json file
-  - audio: the mixer is opened once (reopening it crashes browsers), songs are OGG with the desktop volume
-    baked in, and a small player stands in for pygame.mixer.music (streamed music is silent in browsers)
+  - audio: the mixer is opened once (reopening it crashes browsers); sound effects stay in the game's own audio,
+    but the SONGS are played by the browser's own audio player (an <audio> element). Music played through the
+    game's audio channel breaks up whenever a game frame runs long, because both share one thread.
+    Songs are OGG with the desktop volume baked in, served as separate files next to the page.
 """
 import argparse, ast, pathlib, re, shutil, subprocess, sys
 
@@ -19,10 +22,12 @@ ap.add_argument("src"); ap.add_argument("work"); ap.add_argument("--ffmpeg")
 args = ap.parse_args()
 src, work = pathlib.Path(args.src), pathlib.Path(args.work)
 work.mkdir(parents=True, exist_ok=True)
+songs_out = work.parent / (work.name + "_songs")
+songs_out.mkdir(parents=True, exist_ok=True)
 for name in ("bike_race.py", "editor.py", "sound.py"):
     shutil.copy(src / name, work / name)
 
-# ---- songs: MP3 -> OGG, desktop volume (SONG_VOLUME) baked in ----
+# ---- songs: MP3 -> OGG, desktop volume (SONG_VOLUME) baked in; they go next to the page, not in the game package ----
 ffmpeg = args.ffmpeg
 if not ffmpeg:
     import imageio_ffmpeg
@@ -34,7 +39,7 @@ for stem in ("music", "audra", "denali"):
     mp3 = src / f"{stem}.mp3"
     if not mp3.exists():
         continue
-    out = work / f"{stem}.ogg"
+    out = songs_out / f"{stem}.ogg"
     subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", str(mp3), "-vn", "-ac", "2", "-ar", "44100",
                     "-c:a", "libvorbis", "-q:a", "4", "-af", f"volume={volume}", str(out)], check=True)
     info = subprocess.run([ffmpeg, "-hide_banner", "-i", str(out)], capture_output=True, text=True).stderr
@@ -92,7 +97,7 @@ f.write_text(s, encoding="utf-8")
 import asyncio
 import pygame
 import pymunk
-pygame.mixer.pre_init(44100, -16, 2, 4096, allowedchanges=0)   # open the mixer once (reopening crashes browsers); big buffer: sound shares the game's thread
+pygame.mixer.pre_init(44100, -16, 2, 2048, allowedchanges=0)   # open the mixer once; reopening it crashes in browsers
 import bike_race
 
 async def main():
@@ -101,84 +106,98 @@ async def main():
 asyncio.run(main())
 ''', encoding="utf-8")
 
-# ---- sound.py: OGG songs, one mixer open, a music player that works in browsers ----
-p = work / "sound.py"
-s = p.read_text(encoding="utf-8")
-def sub(old, new, n=1):
-    global s
-    assert s.count(old) == n, f"desktop sound.py changed, update this script: {old!r}"
-    s = s.replace(old, new)
-sub("pygame.mixer.music", "_MUSIC", s.count("pygame.mixer.music"))
-sub("import pygame\n", 'import time\n\nimport pygame\nimport sys\n\nWEB = sys.platform == "emscripten"\n_EXT = ".ogg" if WEB else ".mp3"      # browsers get OGG\n')
-sub('SONG = Path(__file__).with_name("music.mp3")', 'SONG = Path(__file__).with_name("music" + _EXT)')
-sub('SONGS = [SONG, Path(__file__).with_name("audra.mp3"),', 'SONGS = [SONG, Path(__file__).with_name("audra" + _EXT),')
-sub('         Path(__file__).with_name("denali.mp3")]', '         Path(__file__).with_name("denali" + _EXT)]')
-sub("SONG_VOLUME = 0.45\n", f'''SONG_VOLUME = 1.0 if WEB else {volume}        # on the web the level is baked into the .ogg files (browsers ignore volume)
-SONG_SECONDS = {seconds!r}
+# ---- sound.py: songs through the browser's audio player, one mixer open ----
+WEB_MUSIC = r'''
+
+_BGM_JS = """
+window.bgmPlayer = window.bgmPlayer || (() => {
+  let a = null, name = null, start = 0, fade = null;
+  const stopFade = () => { if (fade) { clearInterval(fade); fade = null; } };
+  const ramp = (from, to, ms, done) => {
+    stopFade(); const t0 = performance.now();
+    fade = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      if (a) a.volume = from + (to - from) * k;
+      if (k >= 1) { stopFade(); if (done) done(); }
+    }, 30);
+  };
+  return {
+    load(n) { if (n !== name) { this.stop(); a = new Audio(n); a.preload = 'auto'; name = n; } },
+    play(s, ms) {
+      if (!a) return; stopFade(); start = s || 0;
+      try { a.currentTime = start; } catch (e) {}
+      a.volume = ms ? 0 : 1;
+      const p = a.play(); if (p && p.catch) p.catch(() => {});
+      if (ms) ramp(0, 1, ms);
+    },
+    stop() { stopFade(); if (a) a.pause(); },
+    fadeout(ms) { if (!a) return; ramp(a.volume, 0, ms, () => { a.pause(); a.volume = 1; }); },
+    busy() { return !!a && !a.paused && !a.ended; },
+    pos() { return a ? Math.max(0, (a.currentTime - start) * 1000) : -1; },
+  };
+})();
+"""
 
 
 class _WebMusic:
-    """Stands in for pygame.mixer.music in a browser, where streamed music comes out silent.
-    Songs are decoded once (up front, behind the loading screen) and played as Sounds on the reserved music channel."""
+    """Stands in for pygame.mixer.music in a browser. Music sent through the game's own audio channel breaks up
+    whenever a game frame runs long (both share one thread), so the browser's audio player plays the songs."""
 
     def __init__(self):
-        self.cache = {{}}
-        self.path = self.snd = self.ch = None
-        self.t0 = 0.0
-
-    def preload(self, paths):
-        for p in paths:
-            if p not in self.cache:
-                self.cache[p] = pygame.mixer.Sound(p)
+        import platform
+        platform.window.eval(_BGM_JS)
+        self.b = platform.window.bgmPlayer
 
     def load(self, path):
-        if path != self.path:
-            self.stop()
-            if path not in self.cache:
-                self.cache[path] = pygame.mixer.Sound(path)
-            self.path = path
+        self.b.load(str(path).replace("\\", "/").rsplit("/", 1)[-1])
 
     def set_volume(self, v):
-        pass                                        # browsers ignore volume; the level is baked into the files
+        pass                                        # the level is baked into the files
 
     def play(self, loops=0, start=0.0, fade_ms=0):
-        full = self.cache[self.path]
-        freq, fmt, channels = pygame.mixer.get_init()
-        offset = max(0, int(start * freq)) * (abs(fmt) // 8 * channels)
-        self.snd = full if offset == 0 else pygame.mixer.Sound(buffer=full.get_raw()[offset:])
-        self.ch = pygame.mixer.Channel(MUSIC_CHANNEL)
-        self.ch.play(self.snd, fade_ms=fade_ms)
-        self.t0 = time.time()
+        self.b.play(float(start), int(fade_ms))
 
     def stop(self):
-        if self.ch:
-            self.ch.stop()
-        self.t0 = 0.0
+        self.b.stop()
 
     def fadeout(self, ms):
-        if self.ch:
-            self.ch.fadeout(ms)
+        self.b.fadeout(int(ms))
 
     def get_busy(self):
-        return bool(self.ch and self.ch.get_busy())
+        return bool(self.b.busy())
 
     def get_pos(self):
-        return int((time.time() - self.t0) * 1000) if self.t0 else -1
+        return int(float(self.b.pos()))
 
 
 _MUSIC = _WebMusic() if WEB else pygame.mixer.music
 
 
 def _length(path):
-    # web: don't decode a whole song into memory just to learn how long it is
+    # web: the length is known from the encode step; no need to load the file
     return SONG_SECONDS.get(path.name, 150.0) if WEB else pygame.mixer.Sound(str(path)).get_length()
-''')
-sub("        self.music = None if self.song else self._get_track(self.track)\n",
-    "        if self.song and WEB:       # decode every song now, behind the loading screen, so switching songs later doesn't freeze the game\n"
-    "            _MUSIC.preload([str(q) for q in SONGS if q.exists()])\n"
-    "        self.music = None if self.song else self._get_track(self.track)\n")
+
+
+def _have(path):
+    return path.name in SONG_SECONDS if WEB else path.exists()
+'''
+
+p = work / "sound.py"
+s = p.read_text(encoding="utf-8")
+def sub(old, new, n=1):
+    global s
+    assert s.count(old) == n, f"desktop sound.py changed, update this script: {old!r} x{s.count(old)}"
+    s = s.replace(old, new)
+sub("pygame.mixer.music", "_MUSIC", s.count("pygame.mixer.music"))
+sub("import pygame\n", 'import time\n\nimport pygame\nimport sys\n\nWEB = sys.platform == "emscripten"\n_EXT = ".ogg" if WEB else ".mp3"      # browsers get OGG\n')
+sub('SONG = Path(__file__).with_name("music.mp3")', 'SONG = Path(__file__).with_name("music" + _EXT)')
+sub('SONGS = [SONG, Path(__file__).with_name("audra.mp3"),', 'SONGS = [SONG, Path(__file__).with_name("audra" + _EXT),')
+sub('         Path(__file__).with_name("denali.mp3")]', '         Path(__file__).with_name("denali" + _EXT)]')
+sub("SONG_VOLUME = 0.45\n", f"SONG_VOLUME = {volume}\nSONG_SECONDS = {seconds!r}\n" + WEB_MUSIC)
 sub("pygame.mixer.Sound(str(SONG)).get_length()", "_length(SONG)")
 sub("pygame.mixer.Sound(str(SONGS[i])).get_length()", "_length(SONGS[i])")
+sub("SONG.exists()", "_have(SONG)")
+sub("SONGS[i].exists()", "_have(SONGS[i])", 2)
 sub("""            if pygame.mixer.get_init():
                 pygame.mixer.quit()
             pygame.mixer.init(frequency=RATE, size=-16, channels=2, buffer=512, allowedchanges=0)
@@ -194,4 +213,4 @@ p.write_text(s, encoding="utf-8")
 
 for q in work.glob("*.py"):
     ast.parse(q.read_text(encoding="utf-8"), q.name, feature_version=(3, 12))
-print("ready:", work, "| songs:", seconds)
+print("ready:", work, "| songs in", songs_out, seconds)
