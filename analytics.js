@@ -2,7 +2,7 @@
 // To turn it on: make a free account at goatcounter.com and put your site name in CODE below.
 // If you choose "pixelpit", your stats live at https://pixelpit.goatcounter.com. Leave CODE empty and nothing is sent.
 (() => {
-  const CODE = "";
+  const CODE = "loganator82";
 
   window.trackEvent = () => {};                       // safe to call from anywhere; does nothing until CODE is set
   if (!CODE) return;
