@@ -9,7 +9,7 @@
 Needs: pygbag, and ffmpeg with libvorbis (pip install imageio-ffmpeg gives one; or pass --ffmpeg PATH).
 What it changes (the desktop files are only read):
   - the game loop becomes async, and skips the crash-log / faulthandler bits (they don't exist in browsers)
-  - saves go to localStorage instead of a json file
+  - saves and your own levels go to localStorage instead of files
   - audio: the mixer is opened once (reopening it crashes browsers); sound effects stay in the game's own audio,
     but the SONGS are played by the browser's own audio player (an <audio> element). Music played through the
     game's audio channel breaks up whenever a game frame runs long, because both share one thread.
@@ -45,6 +45,20 @@ for stem in ("music", "audra", "denali"):
     info = subprocess.run([ffmpeg, "-hide_banner", "-i", str(out)], capture_output=True, text=True).stderr
     h, m, s = re.search(r"Duration: (\d+):(\d+):([\d.]+)", info).groups()
     seconds[out.name] = round(int(h) * 3600 + int(m) * 60 + float(s), 1)
+
+# ---- editor.py: browsers forget files on refresh, so your own levels go to localStorage ----
+f = work / "editor.py"
+s = f.read_text(encoding="utf-8")
+for old, new in (
+        ("        data = json.loads(path_for(slot).read_text())\n",
+         "        import platform\n"
+         "        data = json.loads(platform.window.localStorage.getItem(f\"bike_race_level{slot}\") or \"null\")\n"),
+        ("    FOLDER.mkdir(exist_ok=True)\n    path_for(slot).write_text(json.dumps(data))\n",
+         "    import platform\n"
+         "    platform.window.localStorage.setItem(f\"bike_race_level{slot}\", json.dumps(data))\n")):
+    assert s.count(old) == 1, f"desktop editor.py changed, update this script: {old!r}"
+    s = s.replace(old, new)
+f.write_text(s, encoding="utf-8")
 
 # ---- bike_race.py: async loop, no faulthandler, localStorage saves ----
 f = work / "bike_race.py"
