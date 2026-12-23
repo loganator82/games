@@ -4,65 +4,56 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Arcade</title>
-<style>
-  * { box-sizing: border-box; margin: 0; }
-  body {
-    min-height: 100vh;
-    font-family: Arial, Helvetica, sans-serif;
-    color: #fff;
-    background: linear-gradient(#1b1d55, #4a2f7d 55%, #8d67ad) fixed;
-    padding: 56px 20px;
-  }
-  header { text-align: center; margin-bottom: 44px; }
-  h1 { font-size: clamp(38px, 8vw, 68px); letter-spacing: 1px; text-shadow: 0 5px 0 #0006; }
-  h1 span { color: #ffdc46; }
-  header p { margin-top: 10px; color: #d9cdef; font-size: 18px; }
-  .grid {
-    display: grid; gap: 26px; max-width: 1100px; margin: 0 auto;
-    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 340px));
-    justify-content: center;
-  }
-  .card {
-    display: flex; flex-direction: column; overflow: hidden;
-    background: #16123acc; border: 2px solid #ffffff24; border-radius: 20px;
-    color: inherit; text-decoration: none;
-    transition: transform .18s, border-color .18s, box-shadow .18s;
-  }
-  .card:not(.empty):hover, a.card:focus-visible {
-    transform: translateY(-6px); border-color: #ffdc46;
-    box-shadow: 0 14px 34px #0007; outline: none;
-  }
-  .card img { width: 100%; aspect-ratio: 12 / 7; object-fit: cover; display: block; }
-  .body { padding: 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
-  .body h2 { font-size: 25px; }
-  .body p { color: #cfc3e8; line-height: 1.45; flex: 1; }
-  .tags { display: flex; gap: 8px; flex-wrap: wrap; }
-  .tags i {
-    font-style: normal; font-size: 13px; padding: 5px 10px;
-    border-radius: 99px; background: #ffffff14; color: #e4daf7;
-  }
-  .play {
-    text-align: center; font-weight: bold; padding: 12px; border-radius: 12px;
-    background: #ffdc46; color: #1b1450;
-  }
-  .play.soon { background: #ffffff14; color: #b9abd8; }
-  .empty {
-    border-style: dashed; background: #16123a55; min-height: 260px;
-    align-items: center; justify-content: center; gap: 8px; color: #c3b3e3;
-  }
-  .empty b { font-size: 64px; line-height: 1; }
-  @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
-</style>
+<meta name="description" content="Games I made. Play them right in your browser.">
+<meta name="theme-color" content="#0e0a28">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Arcade">
+<meta property="og:description" content="Games I made. Play them right in your browser.">
+<meta property="og:url" content="https://loganator82.github.io/games/">
+<meta property="og:image" content="https://loganator82.github.io/games/images/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&display=swap">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header>
-    <h1>The <span>Arcade</span></h1>
-    <p>Games I made. Pick one.</p>
+  <div class="sky" aria-hidden="true">
+    <div class="stars"></div><div class="moon"></div>
+    <div class="hills far" id="hillsFar"></div><div class="hills near" id="hillsNear"></div>
+  </div>
+
+  <header class="hero">
+    <div class="stripes" aria-hidden="true"><i></i><i></i><i></i></div>
+    <h1><small>The</small><span>Arcade</span></h1>
+    <p>Games I made. Play them right here in your browser.</p>
   </header>
+
+  <p class="note">Heads up: these games are made for a keyboard, so they're best on a laptop.</p>
+
   <main class="grid" id="grid"></main>
+
+  <footer>Best on a laptop with a keyboard. New games coming.</footer>
 
   <script src="games.js"></script>
   <script>
+    // Hills: a seamless wavy silhouette, drawn once as an SVG background.
+    function hills(el, base, a, b, color) {
+      let d = "M0 200 ";
+      for (let x = 0; x <= 1200; x += 20) {
+        const y = base + a * Math.sin(2 * Math.PI * x / 1200 * 2 + 1) + b * Math.sin(2 * Math.PI * x / 1200 * 5);
+        d += "L" + x + " " + y.toFixed(1) + " ";
+      }
+      d += "L1200 200Z";
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 200' preserveAspectRatio='none' width='1200' height='200'><path d='${d}' fill='${color}'/></svg>`;
+      el.style.backgroundImage = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+      el.style.backgroundSize = "1200px 100%";
+    }
+    hills(document.getElementById("hillsFar"), 110, 40, 10, "#3b2a78");
+    hills(document.getElementById("hillsNear"), 130, 28, 12, "#1e1450");
+
     function el(tag, cls, text, parent) {
       const e = document.createElement(tag);
       if (cls) e.className = cls;
@@ -72,21 +63,32 @@
     }
     const grid = document.getElementById("grid");
     for (const g of GAMES) {
-      const card = el(g.link ? "a" : "div", "card", "", grid);
-      if (g.link) card.href = g.link;
-      const img = el("img", "", "", card);
-      img.src = g.image;
-      img.alt = g.title + " screenshot";
-      const body = el("div", "body", "", card);
-      el("h2", "", g.title, body);
-      el("p", "", g.description, body);
-      const tags = el("div", "tags", "", body);
-      for (const t of g.tags) el("i", "", t, tags);
-      el("div", g.link ? "play" : "play soon", g.link ? "Play" : "Coming soon", body);
+      const live = !!g.link;
+      const card = el(live ? "a" : "div", "card" + (live ? "" : " soon"), "", grid);
+      card.style.setProperty("--accent", g.accent || "#ffdc46");
+      if (live) card.href = g.link;
+      const shot = el("div", "shot", "", card);
+      const poster = el("img", "poster", "", shot);
+      poster.src = g.poster; poster.alt = g.title + " screenshot"; poster.width = 900; poster.height = 525;
+      if (g.preview) {
+        const lv = el("img", "live", "", shot);
+        lv.alt = ""; lv.decoding = "async";
+        const load = () => { if (!lv.src) { lv.onload = () => lv.classList.add("on"); lv.src = g.preview; } };
+        card.addEventListener("pointerenter", load, { once: true });
+        card.addEventListener("focus", load, { once: true });
+      }
+      if (g.players || g.tags[0]) el("span", "badge", g.tags[0], shot);
+      const info = el("div", "info", "", card);
+      el("h2", "", g.title, info);
+      el("p", "", g.description, info);
+      const tags = el("div", "tags", "", info);
+      for (const t of g.tags.slice(1)) el("i", "", t, tags);
+      const cta = el("span", "cta", live ? "Play " : "Coming soon", info);
+      if (live) el("b", "", "▶", cta);
     }
-    const more = el("div", "card empty", "", grid);
+    const more = el("div", "card more", "", grid);
     el("b", "", "+", more);
-    el("div", "", "More games coming", more);
+    el("div", "", "More games on the way", more);
   </script>
 </body>
 </html>
