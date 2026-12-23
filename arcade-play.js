@@ -60,6 +60,7 @@
   back.addEventListener("click", leave); home.addEventListener("click", leave);
 
   btn.addEventListener("click", () => {          // this click is also what the browser needs to allow sound
+    if (window.trackEvent) window.trackEvent("play/" + slug);          // counted once per click on Play
     btn.disabled = true; btn.textContent = "Starting…"; btn.style.opacity = ".7";
     focusGame();
   });

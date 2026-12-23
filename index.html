@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&display=swap">
 <link rel="stylesheet" href="style.css">
+<script src="analytics.js"></script>
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -198,7 +199,7 @@
       const live = !!g.link;
       const card = el(live ? "a" : "div", "card" + (live ? "" : " soon"), "", grid);
       card.style.setProperty("--accent", g.accent || "#ffdc46");
-      if (live) card.href = g.link;
+      if (live) { card.href = g.link; card.addEventListener("click", () => window.trackEvent && window.trackEvent("open/" + g.slug)); }
       const shot = el("div", "shot", "", card);
       const poster = el("img", "poster", "", shot);
       poster.src = g.poster; poster.alt = g.title + " screenshot"; poster.width = 900; poster.height = 525;
