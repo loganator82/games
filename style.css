@@ -64,7 +64,7 @@ body {
 .stripes i { flex: 1; height: 8px; border-radius: 4px; }
 .stripes i:nth-child(1) { background: var(--fire); } .stripes i:nth-child(2) { background: var(--earth); }
 .stripes i:nth-child(3) { background: var(--water); } .stripes i:nth-child(4) { background: var(--air); }
-h1 { font-family: "Bungee", "Arial Black", Impact, sans-serif; font-weight: 400; line-height: .95; font-size: clamp(40px, 10.5vw, 100px); letter-spacing: 2px; text-shadow: 0 6px 0 #0008; }
+h1 { font-family: "Bungee", "Arial Black", Impact, sans-serif; font-weight: 400; line-height: .95; font-size: clamp(30px, 9vw, 100px); letter-spacing: 2px; white-space: nowrap; text-shadow: 0 6px 0 #0008; }
 h1 small { display: block; font-size: .4em; letter-spacing: .4em; margin-right: -.4em; color: var(--soft); margin-top: 12px; }
 h1 span { color: var(--gold); }
 .hero p { margin-top: 18px; color: var(--soft); font-size: clamp(16px, 2.4vw, 20px); font-style: italic; font-family: Georgia, "Times New Roman", serif; }
