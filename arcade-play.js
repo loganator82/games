@@ -22,7 +22,7 @@
   cover.id = "cover";
   if (g.accent) cover.style.setProperty("--accent", g.accent);
   if (g.poster) { const bg = $("img", "bg", "", cover); bg.src = root + g.poster; bg.alt = ""; }
-  const back = $("a", "back", "← The Arcade", cover);
+  const back = $("a", "back", "← Pixle Pit Games", cover);
   back.href = root;
   const panel = $("div", "panel", "", cover);
   $("h1", "", g.title, panel);
@@ -40,7 +40,7 @@
   // top bar: appears when the mouse moves, hides again when it stops
   const top = $("div", "", "", document.body);
   top.id = "bar";
-  const home = $("a", "", "← The Arcade", top); home.href = root;
+  const home = $("a", "", "← Pixle Pit Games", top); home.href = root;
   const fs = $("button", "", "Fullscreen", top);
   fs.onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen();
