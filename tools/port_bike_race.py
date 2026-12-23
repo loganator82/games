@@ -87,6 +87,18 @@ s = s.replace(old_sky, """    else:       # keep a few stretched copies, in step
         target.blit(img, (0, 0))
 """)
 s = s.replace("def paint_sky(", "_sky_copies = {}\n\n\ndef paint_sky(", 1)
+# bike, wheel, cloud and text-box pictures are mostly empty pixels, which browsers blend very slowly (one rotated
+# bike: 3.7 ms). RLEACCEL skips the empty pixels (0.04 ms) and looks the same.
+for old, new in (
+        ("out = _rotated[(key, step)] = pygame.transform.rotozoom(base, -step * 2, 1)",
+         "out = _rotated[(key, step)] = pygame.transform.rotozoom(base, -step * 2, 1).convert_alpha()\n"
+         "        out.set_alpha(255, pygame.RLEACCEL)"),
+        ("        img = _panels[key] = img.convert_alpha()\n",
+         "        img = _panels[key] = img.convert_alpha()\n        img.set_alpha(255, pygame.RLEACCEL)\n"),
+        ("img.set_alpha(rng.randint(55, 105))",
+         "img = img.convert_alpha()\n            img.set_alpha(rng.randint(55, 105), pygame.RLEACCEL)")):
+    assert s.count(old) == 1, f"desktop drawing code changed, update this script: {old!r}"
+    s = s.replace(old, new)
 hook = '''
 # ---- browser build ----
 import asyncio
