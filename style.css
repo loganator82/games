@@ -75,8 +75,6 @@ a.card:hover .live.on, a.card:focus-visible .live.on { opacity: 1; }
 a.card:hover .cta { filter: brightness(1.1); }
 .card.soon .cta { background: #ffffff14; color: #b9abd8; }
 .card.soon .shot img { filter: grayscale(.8) brightness(.6); }
-.card.more { border-style: dashed; background: #17123a55; min-height: 280px; align-items: center; justify-content: center; text-align: center; padding: 30px; gap: 10px; color: var(--soft); }
-.card.more b { font-family: "Bungee", "Arial Black", sans-serif; font-weight: 400; font-size: 58px; line-height: 1; color: var(--gold); opacity: .8; }
 
 .note { display: none; width: calc(100% - 40px); max-width: 640px; margin: 28px auto 0; padding: 12px 18px; border-radius: 14px; background: #ffdc4622; border: 1px solid #ffdc4655; text-align: center; color: #ffeaa0; line-height: 1.4; }
 @media (pointer: coarse) { .note { display: block; } }

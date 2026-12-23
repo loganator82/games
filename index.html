@@ -35,7 +35,7 @@
 
   <main class="grid" id="grid"></main>
 
-  <footer>Best on a laptop with a keyboard. New games coming.</footer>
+  <footer>Best on a laptop with a keyboard.</footer>
 
   <script src="games.js"></script>
   <script>
@@ -86,9 +86,6 @@
       const cta = el("span", "cta", live ? "Play " : "Coming soon", info);
       if (live) el("b", "", "▶", cta);
     }
-    const more = el("div", "card more", "", grid);
-    el("b", "", "+", more);
-    el("div", "", "More games on the way", more);
   </script>
 </body>
 </html>
