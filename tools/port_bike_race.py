@@ -35,7 +35,7 @@ if not ffmpeg:
 snd = (work / "sound.py").read_text(encoding="utf-8")
 volume = float(re.search(r"^SONG_VOLUME = ([0-9.]+)", snd, re.M).group(1))
 seconds = {}
-for stem in ("music", "audra", "denali"):
+for stem in ("music", "audra", "denali", "noflight"):
     mp3 = src / f"{stem}.mp3"
     if not mp3.exists():
         continue
@@ -240,8 +240,11 @@ def sub(old, new, n=1):
 sub("pygame.mixer.music", "_MUSIC", s.count("pygame.mixer.music"))
 sub("import pygame\n", 'import time\n\nimport pygame\nimport sys\n\nWEB = sys.platform == "emscripten"\n_EXT = ".ogg" if WEB else ".mp3"      # browsers get OGG\n')
 sub('SONG = Path(__file__).with_name("music.mp3")', 'SONG = Path(__file__).with_name("music" + _EXT)')
-sub('SONGS = [SONG, Path(__file__).with_name("audra.mp3"),', 'SONGS = [SONG, Path(__file__).with_name("audra" + _EXT),')
-sub('         Path(__file__).with_name("denali.mp3")]', '         Path(__file__).with_name("denali" + _EXT)]')
+# every song the website plays is named here, so a new desktop song stops the script until someone decides about it
+sub('SONGS = [SONG, Path(__file__).with_name("audra.mp3"),\n'
+    '         Path(__file__).with_name("denali.mp3"), Path(__file__).with_name("noflight.mp3")]',
+    'SONGS = [SONG, Path(__file__).with_name("audra" + _EXT),\n'
+    '         Path(__file__).with_name("denali" + _EXT), Path(__file__).with_name("noflight" + _EXT)]')
 sub("SONG_VOLUME = 0.45\n", f"SONG_VOLUME = {volume}\nSONG_SECONDS = {seconds!r}\n" + WEB_MUSIC)
 sub("pygame.mixer.Sound(str(SONG)).get_length()", "_length(SONG)")
 sub("pygame.mixer.Sound(str(SONGS[i])).get_length()", "_length(SONGS[i])")
