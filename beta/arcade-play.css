@@ -46,28 +46,4 @@ html, body { background: #07171e !important; }
 #bar a:hover, #bar button:hover, #bar a:focus-visible, #bar button:focus-visible { background: #1f5559; outline: none; }
 
 @media (prefers-reduced-motion: reduce) { #cover, #bar, #cover .bar i, #playBtn { transition: none; animation: none; } }
-
-/* phone buttons */
-#pad { position: fixed; inset: 0; z-index: 999980; pointer-events: none; display: none; font-family: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-#pad.on { display: block; }
-#pad button {
-  position: absolute; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  font: inherit; font-weight: 800; font-size: 12px; color: #fff; background: #07171e99; border: 2px solid #ffffff55; border-radius: 14px;
-  min-width: 76px; height: 40px; padding: 0 6px;
-}
-#pad button.down { background: #ff5a47; border-color: #fff; }
-#pad .back    { left: max(6px, env(safe-area-inset-left));   top: 6px; }
-#pad .restart { left: max(6px, env(safe-area-inset-left));   top: 52px; }
-#pad .ride    { right: max(6px, env(safe-area-inset-right)); top: 6px; }
-#pad .buy     { right: max(6px, env(safe-area-inset-right)); top: 52px; }
-#pad .left, #pad .right { bottom: max(10px, env(safe-area-inset-bottom)); height: 76px; min-width: 66px; font-size: 24px; }
-#pad .left    { left: max(6px, env(safe-area-inset-left)); }
-#pad .right   { left: calc(max(6px, env(safe-area-inset-left)) + 72px); }
-#pad .gas, #pad .brake { bottom: max(10px, env(safe-area-inset-bottom)); height: 76px; }
-#pad .gas     { right: max(6px, env(safe-area-inset-right)); }
-#pad .brake   { right: calc(max(6px, env(safe-area-inset-right)) + 82px); min-width: 66px; }
-#pad .item    { right: max(6px, env(safe-area-inset-right)); bottom: 96px; }
-#pad .ok      { right: calc(max(6px, env(safe-area-inset-right)) + 82px); bottom: 96px; min-width: 66px; }
-#pad .turn    { display: none; position: absolute; left: 0; right: 0; top: 11%; text-align: center; color: #ffeaa0; font-size: 15px; padding: 0 100px; }
-@media (orientation: portrait) { #pad .turn { display: block; } }
 @media (pointer: coarse) { #cover .keys { display: none; } }

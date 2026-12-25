@@ -12,7 +12,6 @@ const GAMES = [
     accent: "#ff5a47",
     tags: ["1-2 players", "Racing"],
     needsKeyboard: false,
-    touch: true,        // on-screen buttons for phones (arcade-play.js)
     controls: [
       { who: "Player 1", keys: "W gas · S brake · A / D lean · tap W twice to jump" },
       { who: "Player 2", keys: "↑ gas · ↓ brake · ← / → lean · tap ↑ twice to jump" },
