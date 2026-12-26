@@ -4,7 +4,7 @@
     python -m pygbag --build --ume_block 1 --title "Bike Race" <workdir>
     copy <workdir>/build/web/<workdir name>.tar.gz and index.html into bike-race/ (delete the old .tar.gz)
     copy <workdir>_songs/*.ogg into bike-race/
-    python tools/decorate_pygbag.py bike-race/index.html bike-race
+    python tools/decorate_pygbag.py bike-race/index.html bike-race <workdir>_songs/phone.html
 
 Needs: pygbag, and ffmpeg with libvorbis (pip install imageio-ffmpeg gives one; or pass --ffmpeg PATH).
 What it changes (the desktop files are only read):
@@ -262,6 +262,30 @@ sub("""            if pygame.mixer.get_init():
                 return
 """)
 p.write_text(s, encoding="utf-8")
+
+# ---- menu Esc quits the desktop game; on a web page that just freezes it ----
+f = work / "bike_race.py"
+s = f.read_text(encoding="utf-8")
+sub("elif k == pygame.K_ESCAPE:\n                self.running = False\n",
+    "elif k == pygame.K_ESCAPE:\n                pass        # a web page has nothing to quit to\n")
+f.write_text(s, encoding="utf-8")
+
+# ---- phones: the desktop folder's web/main.py has its own touch and tilt loop. Laptops keep the loop above. ----
+if (src / "web" / "main.py").exists():
+    s = (src / "web" / "main.py").read_text(encoding="utf-8")
+    sub("import pymunk  # noqa: F401  (the web loader needs to see this import here)\n",
+        "import pymunk  # noqa: F401  (the web loader needs to see this import here)\n"
+        "pygame.mixer.pre_init(44100, -16, 2, 2048, allowedchanges=0)   # open the mixer once\n")
+    sub("\nasyncio.run(guarded())\n", """
+if detect_phone():
+    asyncio.run(guarded())
+else:                                   # laptops: the game's own loop
+    import sound
+    import bike_race
+    asyncio.run(bike_race.Game().loop())
+""")
+    (work / "main.py").write_text(s, encoding="utf-8")
+    shutil.copy(src / "web" / "phone.html", songs_out / "phone.html")     # for decorate_pygbag.py
 
 for q in work.glob("*.py"):
     ast.parse(q.read_text(encoding="utf-8"), q.name, feature_version=(3, 12))

@@ -15,6 +15,8 @@ inject = ('<link rel="stylesheet" href="../arcade-play.css">'
           '<script src="../games.js"></script>'
           '<script src="../analytics.js"></script>'
           f'<script src="../arcade-play.js" data-game="{slug}" defer></script>')
+if len(sys.argv) > 3:       # tilt sensor and swipe settings for phones
+    inject = pathlib.Path(sys.argv[3]).read_text(encoding="utf-8") + inject
 s = s.replace("</head>", inject + "</head>")
 s = re.sub(r"<title>.*?</title>", lambda m: m.group(0), s)
 page.write_text(s, encoding="utf-8")

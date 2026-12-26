@@ -16,8 +16,8 @@ html, body { background: #07171e !important; }
 #cover h1 { font-family: "Bungee", "Arial Black", Impact, sans-serif; font-weight: 400; font-size: clamp(44px, 11vw, 84px); line-height: 1; text-shadow: 0 5px 0 #0007; }
 #cover .tag { margin: 12px 0 26px; color: #d6e6df; font-size: clamp(16px, 2.6vw, 20px); }
 #playBtn {
-  font: inherit; font-weight: 800; font-size: 22px; cursor: pointer; border: 0; color: #07171e; background: var(--accent);
-  padding: 16px 44px; border-radius: 16px; box-shadow: 0 6px 0 #0006; transition: transform .1s, filter .15s;
+  font: inherit; font-weight: 800; font-size: 34px; width: min(380px, 92%); cursor: pointer; border: 0; color: #07171e; background: var(--accent);
+  padding: 22px 44px; border-radius: 20px; box-shadow: 0 6px 0 #0006; transition: transform .1s, filter .15s;
 }
 #playBtn:hover, #playBtn:focus-visible { filter: brightness(1.12); transform: translateY(-2px); outline: none; }
 #playBtn:active { transform: translateY(3px); box-shadow: 0 2px 0 #0006; }
@@ -46,3 +46,11 @@ html, body { background: #07171e !important; }
 #bar a:hover, #bar button:hover, #bar a:focus-visible, #bar button:focus-visible { background: #1f5559; outline: none; }
 
 @media (prefers-reduced-motion: reduce) { #cover, #bar, #cover .bar i, #playBtn { transition: none; animation: none; } }
+@media (pointer: coarse) { #cover .keys { display: none; } }
+/* a phone held sideways is short: shrink the title so the big Play button stays on screen */
+@media (max-height: 500px) {
+  #cover { padding-top: 58px; }
+  #cover h1 { font-size: 46px; }
+  #cover .tag { margin: 8px 0 16px; }
+  #playBtn { padding: 18px 44px; }
+}

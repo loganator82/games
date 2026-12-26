@@ -11,7 +11,7 @@ const GAMES = [
     preview: "images/bike-race.webp",
     accent: "#ff5a47",
     tags: ["1-2 players", "Racing"],
-    needsKeyboard: true,
+    needsKeyboard: false,
     controls: [
       { who: "Player 1", keys: "W gas · S brake · A / D lean · tap W twice to jump" },
       { who: "Player 2", keys: "↑ gas · ↓ brake · ← / → lean · tap ↑ twice to jump" },

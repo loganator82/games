@@ -47,6 +47,7 @@
     else document.documentElement.requestFullscreen().catch(() => {});
     focusGame();
   };
+  if (touch) top.style.display = "none";     // its hidden home link would sit on the game's MENU button
   let hideTimer;
   addEventListener("mousemove", () => {
     if (!cover.classList.contains("gone")) return;
